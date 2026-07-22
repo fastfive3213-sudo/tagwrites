@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tagwright — Etsy listing optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEE4D3; --card:#FFFCF6; --ink:#23303A; --ink-soft:#5B6670;
+    --mustard:#C08A2B; --mustard-deep:#7A5416; --thread:#B4442F; --line:#DCCFB6;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;}
+  .wrap{max-width:760px;margin:0 auto;padding:48px 24px 80px;}
+  header{margin-bottom:36px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:var(--mustard-deep);display:flex;align-items:center;gap:8px;}
+  .eyebrow::before{content:"";width:16px;height:1px;background:var(--mustard-deep);}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:38px;line-height:1.1;margin:10px 0 12px;}
+  .sub{color:var(--ink-soft);font-size:16px;line-height:1.6;max-width:520px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:28px;margin-top:28px;position:relative;}
+  .card::before{content:"";position:absolute;top:-1px;left:24px;right:24px;height:3px;background:repeating-linear-gradient(90deg,var(--mustard) 0 10px, transparent 10px 20px);opacity:0.5;}
+  label{display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:8px;}
+  textarea, input[type=text]{width:100%;font-family:'Inter',sans-serif;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:12px 14px;resize:vertical;}
+  select{width:100%;font-family:'Inter',sans-serif;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:10px 14px;height:44px;}
+  select:focus,textarea:focus,input:focus{outline:2px solid var(--mustard);outline-offset:1px;}
+  textarea{min-height:120px;line-height:1.5;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+  @media (max-width:520px){.row{grid-template-columns:1fr;}}
+  button{margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;background:var(--ink);color:var(--paper);border:none;border-radius:3px;padding:14px 22px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;}
+  button:hover{background:var(--mustard-deep);}
+  button:disabled{background:var(--ink-soft);cursor:not-allowed;}
+  .spinner{width:14px;height:14px;border-radius:50%;border:2px solid var(--paper);border-top-color:transparent;animation:spin 0.7s linear infinite;display:none;}
+  .loading .spinner{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .error{margin-top:16px;padding:12px 14px;border-radius:3px;background:#F7E4DF;border:1px solid var(--thread);color:#7A2A1A;font-size:14px;}
+  .results{display:none;margin-top:36px;}
+  .results.show{display:block;}
+  .result-block{margin-bottom:30px;}
+  .result-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .result-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:18px;margin:0;}
+  .copy-btn{margin:0;padding:6px 12px;font-size:11px;background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .copy-btn:hover{background:var(--card);color:var(--ink);}
+  .title-output{font-size:16px;line-height:1.5;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:14px 16px;}
+  .tags{display:flex;flex-wrap:wrap;gap:10px;}
+  .tag{position:relative;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--mustard-deep);background:#FBF1DE;border:1px solid var(--mustard);border-radius:3px 10px 10px 3px;padding:6px 12px 6px 20px;white-space:nowrap;}
+  .tag::before{content:"";position:absolute;left:7px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--paper);border:1px solid var(--mustard-deep);}
+  .desc-output{font-size:14.5px;line-height:1.65;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:16px;white-space:pre-wrap;}
+  footer{margin-top:40px;font-size:12.5px;color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Tagwright</div>
+    <h1>Turn any product into an Etsy-ready listing</h1>
+    <p class="sub">Describe what you made. Get a search-optimized title, thirteen tags, and a description draft.</p>
+  </header>
+
+  <div class="card">
+    <label for="desc">Describe your product</label>
+    <textarea id="desc" placeholder="e.g. hand-thrown ceramic mug, matte white glaze, holds 12oz, made in my home studio, dishwasher safe"></textarea>
+
+    <div class="row">
+      <div>
+        <label for="category">Category (optional)</label>
+        <input type="text" id="category" placeholder="e.g. pottery, jewelry, wall art">
+      </div>
+      <div>
+        <label for="audience">Who's it for (optional)</label>
+        <input type="text" id="audience" placeholder="e.g. gift for coffee lovers">
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <label for="tone">Description tone</label>
+      <select id="tone">
+        <option value="warm">Warm and simple</option>
+        <option value="minimalist">Minimalist and clean</option>
+        <option value="whimsical">Whimsical and playful</option>
+        <option value="luxury">Elevated and luxury</option>
+      </select>
+    </div>
+
+    <button id="generateBtn">
+      <span class="spinner"></span>
+      <span id="btnLabel">Generate listing</span>
+    </button>
+
+    <div id="errorBox" class="error" style="display:none;"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="result-block">
+      <div class="result-head"><h2>Title</h2><button class="copy-btn" data-copy="title">Copy</button></div>
+      <div class="title-output" id="titleOut"></div>
+    </div>
+    <div class="result-block">
+      <div class="result-head"><h2>Tags (13)</h2><button class="copy-btn" data-copy="tags">Copy all</button></div>
+      <div class="tags" id="tagsOut"></div>
+    </div>
+    <div class="result-block">
+      <div class="result-head"><h2>Description</h2><button class="copy-btn" data-copy="desc">Copy</button></div>
+      <div class="desc-output" id="descOut"></div>
+    </div>
+  </div>
+
+  <footer>Free during early access. Nothing you type here is saved.</footer>
+</div>
+
+<script>
+const btn = document.getElementById('generateBtn');
+const btnLabel = document.getElementById('btnLabel');
+const errorBox = document.getElementById('errorBox');
+const results = document.getElementById('results');
+const titleOut = document.getElementById('titleOut');
+const tagsOut = document.getElementById('tagsOut');
+const descOut = document.getElementById('descOut');
+let lastData = null;
+
+btn.addEventListener('click', async () => {
+  const desc = document.getElementById('desc').value.trim();
+  const category = document.getElementById('category').value.trim();
+  const audience = document.getElementById('audience').value.trim();
+  const tone = document.getElementById('tone').value;
+
+  errorBox.style.display = 'none';
+
+  if (!desc) {
+    errorBox.textContent = "Describe your product before generating.";
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btnLabel.textContent = 'Writing...';
+  results.classList.remove('show');
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ desc, category, audience, tone })
+    });
+
+    if (!response.ok) throw new Error("Request failed");
+
+    const parsed = await response.json();
+    lastData = parsed;
+
+    titleOut.textContent = parsed.title;
+    descOut.textContent = parsed.description;
+    tagsOut.innerHTML = "";
+    parsed.tags.forEach(tag => {
+      const el = document.createElement('span');
+      el.className = 'tag';
+      el.textContent = tag;
+      tagsOut.appendChild(el);
+    });
+
+    results.classList.add('show');
+  } catch (err) {
+    errorBox.textContent = "Something went wrong generating your listing. Try again.";
+    errorBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btnLabel.textContent = 'Generate listing';
+  }
+});
+
+document.querySelectorAll('.copy-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!lastData) return;
+    const type = b.dataset.copy;
+    let text = '';
+    if (type === 'title') text = lastData.title;
+    if (type === 'tags') text = lastData.tags.join(', ');
+    if (type === 'desc') text = lastData.description;
+    navigator.clipboard.writeText(text);
+    const original = b.textContent;
+    b.textContent = 'Copied';
+    setTimeout(() => b.textContent = original, 1200);
+  });
+});
+</script>
+</body>
+</html>
